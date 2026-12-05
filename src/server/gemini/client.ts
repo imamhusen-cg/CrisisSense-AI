@@ -13,7 +13,7 @@ export function isGeminiConfigured(): boolean {
 }
 
 export function getGeminiModelName(): string {
-  return process.env.GEMINI_MODEL?.trim() || "gemini-2.5-flash";
+  return process.env.GEMINI_MODEL?.trim() || "gemini-3.1-flash-lite";
 }
 
 function getClient(): GoogleGenAI | null {
@@ -72,7 +72,7 @@ export async function callGeminiStructured<T>(
     jsonSchema,
     zodSchema,
     temperature = 0.1,
-    timeoutMs = 12000,
+    timeoutMs = 20000,
   } = options;
 
   const response = await withTimeout(

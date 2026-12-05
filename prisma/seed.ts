@@ -20,7 +20,7 @@ async function main() {
   });
 
   const promptSpecs = [
-    { agentName: "Extractor", version: "extractor@2.0.0", modelName: "gemini-2.5-flash" },
+    { agentName: "Extractor", version: "extractor@2.0.0", modelName: "gemini-3.1-flash-lite" },
     { agentName: "Prioritizer", version: "prioritizer@2.0.0", modelName: "deterministic+gemini" },
     { agentName: "Deduper", version: "deduper@2.0.0", modelName: "conservative-rules+gemini" },
     { agentName: "Planner", version: "planner@2.0.0", modelName: "advisory-rules+gemini" },

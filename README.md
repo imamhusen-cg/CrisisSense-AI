@@ -48,7 +48,7 @@ flowchart LR
 
 ## 5. Technology Stack
 - **Frontend:** React 19, TypeScript (strict), Tailwind CSS v4, Recharts, Leaflet (OpenStreetMap), React Hook Form, Zod, Lucide Icons, Vite 7.
-- **Backend:** Node.js 24, Express 5, TypeScript, `@google/genai` (`gemini-2.5-flash` server-only).
+- **Backend:** Node.js 24, Express 5, TypeScript, `@google/genai` (`gemini-3.1-flash-lite` server-only).
 - **Database:** PostgreSQL / Supabase via Prisma ORM (`prisma/schema.prisma`) with labeled in-memory `DemoFixtureStore` fallback when `DATABASE_URL` is absent.
 - **Testing & Quality:** Vitest, Playwright E2E, ESLint, TypeScript `tsc`.
 
@@ -102,7 +102,7 @@ erDiagram
 ---
 
 ## 8. Gemini Integration & Structured Output
-- Invoked strictly server-side in [`src/server/gemini/client.ts`](src/server/gemini/client.ts) using `GEMINI_API_KEY` and `GEMINI_MODEL` (default `gemini-2.5-flash`).
+- Invoked strictly server-side in [`src/server/gemini/client.ts`](src/server/gemini/client.ts) using `GEMINI_API_KEY` and `GEMINI_MODEL` (default `gemini-3.1-flash-lite`).
 - Uses `responseMimeType: "application/json"` + `responseJsonSchema`, independently validated by Zod (`ExtractorOutputSchema`, `DeduperOutputSchema`, `PlannerOutputSchema`, `AuditorOutputSchema`).
 - When Gemini is configured and fails, times out, or returns invalid JSON, CrisisSense **never fabricates a successful extraction**: it preserves the message, marks `processingStatus: "failed"`, logs a sanitized error, and offers **Retry AI** or **Manual Operator Review**.
 
@@ -146,7 +146,7 @@ Versioned prompts live in [`src/server/prompts/`](src/server/prompts/registry.ts
 ---
 
 ## 13. Environment Variables (`.env.example`)
-- **Mandatory for Live Gemini Mode:** `GEMINI_API_KEY`, `GEMINI_MODEL=gemini-2.5-flash`
+- **Mandatory for Live Gemini Mode:** `GEMINI_API_KEY`, `GEMINI_MODEL=gemini-3.1-flash-lite`
 - **Mandatory for PostgreSQL Persistence:** `DATABASE_URL`, `DIRECT_URL` (optional in Demo Mode — falls back transparently to labeled in-memory store)
 - **Optional Server Tuning:** `PORT=8787`, `RATE_LIMIT_WINDOW_MS=60000`, `RATE_LIMIT_MAX_REQUESTS=120`, `FORCE_FALLBACK_MODE=false`
 
