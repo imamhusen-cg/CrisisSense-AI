@@ -1,0 +1,67 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: dark;
+  --bg-main: #0b1020;
+  --bg-sidebar: #10182b;
+  --bg-card: #151f33;
+  --bg-elevated: #1c2940;
+  --text-primary: #f4f7fc;
+  --text-secondary: #a7b4c8;
+  --border-subtle: #2b3950;
+  --accent-cyan: #38bdf8;
+  --accent-teal: #2dd4bf;
+  --sev-critical: #f87171;
+  --sev-high: #fb923c;
+  --sev-medium: #facc15;
+  --sev-low: #34d399;
+  --sev-verify: #c084fc;
+}
+
+html,
+body {
+  background-color: var(--bg-main);
+  color: var(--text-primary);
+  font-family:
+    "Inter",
+    "Segoe UI",
+    "Noto Sans Devanagari",
+    "Noto Sans Bengali",
+    system-ui,
+    -apple-system,
+    sans-serif;
+}
+
+.font-mono {
+  font-family:
+    ui-monospace,
+    "Cascadia Code",
+    "JetBrains Mono",
+    Consolas,
+    monospace;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent-cyan);
+  outline-offset: 2px;
+}
+
+/* Ensure Leaflet map tiles and controls blend cleanly into dark command center */
+.leaflet-container {
+  background: #0b1020;
+  font-family: inherit;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

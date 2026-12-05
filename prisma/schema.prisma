@@ -1,0 +1,232 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model Operator {
+  id          String                 @id @default(uuid())
+  handle      String                 @unique
+  displayName String
+  role        String                 @default("operator")
+  isDemo      Boolean                @default(false)
+  createdAt   DateTime               @default(now()) @db.Timestamptz(3)
+  decisions   VerificationDecision[]
+  auditEvents AuditEvent[]
+}
+
+model ProcessingJob {
+  id             String          @id @default(uuid())
+  idempotencyKey String?         @unique
+  jobType        String          // single | bulk | csv | simulate
+  status         String          // completed | partial_failure | failed | pending_manual_review
+  totalCount     Int             @default(0)
+  succeededCount Int             @default(0)
+  failedCount    Int             @default(0)
+  errorSummary   String?
+  createdAt      DateTime        @default(now()) @db.Timestamptz(3)
+  completedAt    DateTime?       @db.Timestamptz(3)
+  sourceMessages SourceMessage[]
+
+  @@index([status, createdAt])
+}
+
+model SourceMessage {
+  id               String               @id @default(uuid())
+  idempotencyKey   String?              @unique
+  originalText     String
+  maskedText       String
+  piiMaskCount     Int                  @default(0)
+  piiTypesMasked   String[]
+  languageDetected String
+  channel          String               @default("web")
+  processingState  String               @default("processed") // processed | failed | pending_manual_review
+  failureReason    String?
+  receivedAt       DateTime             @default(now()) @db.Timestamptz(3)
+  batchJobId       String?
+  batchJob         ProcessingJob?       @relation(fields: [batchJobId], references: [id], onDelete: SetNull)
+  incidentLinks    IncidentSourceLink[]
+
+  @@index([receivedAt])
+  @@index([processingState])
+}
+
+model Incident {
+  id                     String                 @id @default(uuid())
+  displayCode            String                 @unique
+  processingStatus       String                 @default("processed") // processed | failed | pending_manual_review
+  urgency                String                 // Critical | High | Medium | Low
+  modelProposedUrgency   String
+  priorityScore          Int
+  certaintyBand          String                 // High | Moderate | Low | Uncertain
+  needsHumanVerification Boolean                @default(true)
+  verificationStatus     String                 @default("needs_human_verification") // verified | needs_human_verification | needs_more_info | rejected
+  verificationReasons    String[]
+  locationText           String?
+  normalizedLocation     String?
+  locationVerified       Boolean                @default(false)
+  latitude               Float?
+  longitude              Float?
+  locationSource         String?                // none | reported_text | gazetteer_verified | operator_pinned
+  peopleCount            Int?
+  injuries               String[]
+  resourcesNeeded        String[]
+  missingInformation     String[]
+  contradictions         String[]
+  suspiciousIndicators   String[]
+  reason                 String
+  modelReason            String
+  aiSchemaVersion        String                 @default("2.0.0")
+  promptVersionsJson     Json
+  mergedIntoId           String?
+  mergedInto             Incident?              @relation("MergedIncidents", fields: [mergedIntoId], references: [id], onDelete: SetNull)
+  childMerged            Incident[]             @relation("MergedIncidents")
+  createdAt              DateTime               @default(now()) @db.Timestamptz(3)
+  updatedAt              DateTime               @updatedAt @db.Timestamptz(3)
+
+  extractedFields        ExtractedField[]
+  sourceLinks            IncidentSourceLink[]
+  sourceCandidates       DuplicateCandidate[]   @relation("SourceCandidate")
+  targetCandidates       DuplicateCandidate[]   @relation("TargetCandidate")
+  decisions              VerificationDecision[]
+  auditEvents            AuditEvent[]
+  resourceSuggestions    ResourceSuggestion[]
+
+  @@index([urgency, verificationStatus])
+  @@index([normalizedLocation])
+  @@index([locationVerified])
+}
+
+model ExtractedField {
+  id               String   @id @default(uuid())
+  incidentId       String
+  incident         Incident @relation(fields: [incidentId], references: [id], onDelete: Cascade)
+  fieldName        String
+  fieldValueJson   Json
+  provenance       String   // reported | inferred | unknown | human_confirmed
+  evidenceExcerpt  String?
+  verifiedInSource Boolean  @default(false)
+  updatedAt        DateTime @updatedAt @db.Timestamptz(3)
+
+  @@unique([incidentId, fieldName])
+}
+
+model IncidentSourceLink {
+  id                 String        @id @default(uuid())
+  incidentId         String
+  incident           Incident      @relation(fields: [incidentId], references: [id], onDelete: Cascade)
+  sourceMessageId    String
+  sourceMessage      SourceMessage @relation(fields: [sourceMessageId], references: [id], onDelete: Cascade)
+  linkType           String        @default("primary") // primary | merged_duplicate
+  active             Boolean       @default(true)
+  mergedByOperatorId String?
+  createdAt          DateTime      @default(now()) @db.Timestamptz(3)
+  unmergedAt         DateTime?     @db.Timestamptz(3)
+
+  @@unique([incidentId, sourceMessageId])
+  @@index([active])
+}
+
+model DuplicateCandidate {
+  id               String    @id @default(uuid())
+  sourceIncidentId String
+  sourceIncident   Incident  @relation("SourceCandidate", fields: [sourceIncidentId], references: [id], onDelete: Cascade)
+  targetIncidentId String
+  targetIncident   Incident  @relation("TargetCandidate", fields: [targetIncidentId], references: [id], onDelete: Cascade)
+  status           String    @default("pending_review") // pending_review | merged | dismissed
+  locationMatched  Boolean   @default(false)
+  similarityNote   String
+  conflictFlags    String[]
+  createdAt        DateTime  @default(now()) @db.Timestamptz(3)
+  resolvedAt       DateTime? @db.Timestamptz(3)
+
+  @@index([status])
+}
+
+model VerificationDecision {
+  id         String   @id @default(uuid())
+  incidentId String
+  incident   Incident @relation(fields: [incidentId], references: [id], onDelete: Cascade)
+  operatorId String
+  operator   Operator @relation(fields: [operatorId], references: [id], onDelete: Restrict)
+  action     String   // confirm | edit | reject | request_info | merge | unmerge | stage_plan
+  reason     String?
+  beforeJson Json?
+  afterJson  Json?
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([incidentId, createdAt])
+}
+
+model AuditEvent {
+  id          String    @id @default(uuid())
+  incidentId  String?
+  incident    Incident? @relation(fields: [incidentId], references: [id], onDelete: Cascade)
+  actorId     String?
+  actor       Operator? @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  actorLabel  String
+  eventType   String
+  summary     String
+  detailsJson Json?
+  createdAt   DateTime  @default(now()) @db.Timestamptz(3)
+
+  @@index([createdAt])
+  @@index([incidentId])
+}
+
+model PromptConfigVersion {
+  id               String   @id @default(uuid())
+  agentName        String
+  version          String
+  modelName        String
+  systemPromptHash String
+  active           Boolean  @default(true)
+  createdAt        DateTime @default(now()) @db.Timestamptz(3)
+
+  @@unique([agentName, version])
+}
+
+model ResourceSuggestion {
+  id                String   @id @default(uuid())
+  incidentId        String
+  incident          Incident @relation(fields: [incidentId], references: [id], onDelete: Cascade)
+  rank              Int
+  category          String
+  unitType          String
+  quantity          Int      @default(1)
+  supportingFacts   String[]
+  missingInfoImpact String?
+  priorityOfReview  String
+  advisoryNote      String
+  operatorStaged    Boolean  @default(false)
+  createdAt         DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([incidentId, rank])
+}
+
+model EvaluationRun {
+  id              String   @id @default(uuid())
+  datasetVersion  String
+  sampleSize      Int
+  modeUsed        String
+  metricsJson     Json
+  caseResultsJson Json
+  createdAt       DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([createdAt])
+}
+
+model SimulationSession {
+  id               String    @id @default(uuid())
+  scenarioId       String
+  status           String    @default("idle") // idle | running | paused | completed
+  currentWaveIndex Int       @default(0)
+  totalWaves       Int
+  eventsJson       Json
+  startedAt        DateTime  @default(now()) @db.Timestamptz(3)
+  completedAt      DateTime? @db.Timestamptz(3)
+}
