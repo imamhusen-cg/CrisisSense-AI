@@ -1,5 +1,5 @@
-import type { AddressInfo } from "node:net";
 import type { Server } from "node:http";
+import type { AddressInfo } from "node:net";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createApp } from "../src/server/index.js";
 
@@ -97,11 +97,7 @@ describe("CrisisSense API Endpoints, Idempotency & Security", () => {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        csvText: [
-          "message,channel",
-          '"Durgachak market flooded 3 people trapped",WhatsApp',
-          '"",SMS',
-        ].join("\n"),
+        csvText: ["message,channel", '"Durgachak market flooded 3 people trapped",WhatsApp', '"",SMS'].join("\n"),
         useDemoRuleEngine: true,
       }),
     });

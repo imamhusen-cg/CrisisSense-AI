@@ -9,10 +9,7 @@ CONSERVATIVE MERGE RULES:
 3. NEVER merge when material facts conflict (e.g., conflicting injury/hazard types or contradictory claims).
 4. If both reports share normalized verified location evidence AND compatible hazard context, propose a match; keep uncertain overlaps as "candidateMatches" for human review rather than forcing an auto-merge.`;
 
-export function buildDeduperUserPrompt(
-  incomingSummary: string,
-  candidatesJson: string,
-): string {
+export function buildDeduperUserPrompt(incomingSummary: string, candidatesJson: string): string {
   return [
     "Incoming incident:",
     incomingSummary,

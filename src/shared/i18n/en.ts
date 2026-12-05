@@ -1,0 +1,38 @@
+import type { UiStrings } from "../i18n.ts";
+
+export const EN_STRINGS: UiStrings = {
+  appName: "CrisisSense",
+  subtitle: "AI Emergency Triage Command Center",
+  disclaimerBanner:
+    "Decision-support prototype only — not a live or official emergency dispatch service. Never auto-dispatches; every AI output requires operator verification.",
+  disclaimerFooter:
+    "Prototype notice: Suggestions are advisory only. Do not rely on this prototype for real-life emergency response.",
+  navDashboard: "Operations Dashboard",
+  navQueue: "Triage Queue",
+  navIntake: "Message Intake",
+  navVerification: "Verification Center",
+  navPlanning: "Resource Planning",
+  navMap: "Verified Map",
+  navTrust: "Trust & Quality",
+  navSimulation: "Simulate Night",
+  navSettings: "Settings & Health",
+  processIncomingCta: "Process Incoming Messages",
+  demoModeBadge: "Demo Mode (Rule Engine)",
+  liveGeminiBadge: "Gemini Live Connected",
+  manualPendingBadge: "API Unavailable — Manual Review",
+  priorityCritical: "Critical",
+  priorityHigh: "High",
+  priorityMedium: "Medium",
+  priorityLow: "Low",
+  needsVerificationBadge: "Needs human verification",
+  needsMoreInfoBadge: "Needs more info",
+  verifiedBadge: "Operator verified",
+  rejectedBadge: "Rejected",
+  locationUnknown: "Unknown (not stated)",
+  peopleUnknown: "Unknown",
+  confirmAction: "Confirm",
+  editAction: "Edit",
+  rejectAction: "Reject",
+  requestInfoAction: "Request Info",
+  neverAutoDispatchNote: "Suggestion only — no dispatch initiated",
+};

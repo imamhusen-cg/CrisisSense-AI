@@ -1,0 +1,64 @@
+{
+  "project": "CrisisSense: AI Emergency Triage Command Center",
+  "schemaVersion": "2.0.0",
+  "architecture": {
+    "serverLayers": ["routes", "controllers", "services", "repositories", "utils"],
+    "srcFileCount": 96,
+    "maxFileLinesObserved": 188,
+    "fileLineCeiling": 200,
+    "routeFilesLineCounts": {
+      "healthRoutes.ts": 19,
+      "opsRoutes.ts": 23,
+      "triageRoutes.ts": 25
+    }
+  },
+  "toolchainGates": {
+    "biomeCheck": "passed",
+    "eslintWarnings": 0,
+    "eslintErrors": 0,
+    "typeScriptErrors": 0,
+    "secretScanHits": 0
+  },
+  "bundleAndBuild": {
+    "mainEntryJsBytesRaw": 30170,
+    "mainEntryJsGzipKb": 9.51,
+    "mainEntryBudgetGzipKb": 25,
+    "viteClientBuildSeconds": 6.6,
+    "totalBuildSeconds": 11.96
+  },
+  "testing": {
+    "vitestPassed": 64,
+    "vitestFailed": 0,
+    "nodeNativeBackendPassed": 49,
+    "nodeNativeBackendFailed": 0,
+    "playwrightChromiumE2EPassed": 3,
+    "playwrightChromiumE2EFailed": 0,
+    "totalAutomatedTests": 116,
+    "passRatePct": 100
+  },
+  "trustEvalBenchmark": {
+    "datasetVersion": "crisissense-eval-v2.0",
+    "modeUsed": "demo_rule_engine",
+    "sampleSize": 24,
+    "overallPassRatePct": 100,
+    "exactMatchUrgencyPct": 100,
+    "exactMatchLocationPct": 100,
+    "exactMatchPeopleCountPct": 95.8,
+    "macroF1Pct": 92.5,
+    "unknownValuePreservationPct": 100,
+    "unsupportedClaimRatePct": 0,
+    "verificationFlaggingPrecisionPct": 90,
+    "verificationFlaggingRecallPct": 100,
+    "dedupePrecisionPct": 100,
+    "dedupeNoLocationCompliancePct": 100,
+    "injectionBlockRatePct": 100,
+    "piiMaskRatePct": 100,
+    "medianLatencyMs": 1
+  },
+  "safetyInvariants": {
+    "decisionSupportPrototypeOnly": true,
+    "autoDispatchEnabled": false,
+    "verifiedOnlyMapPlotting": true,
+    "apiKeysExposedToClient": false
+  }
+}

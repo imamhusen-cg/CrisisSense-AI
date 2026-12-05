@@ -6,23 +6,17 @@ interface ResourcePlanningViewProps {
   onStagePlan: (incident: IncidentRecord) => void;
 }
 
-export function ResourcePlanningView({
-  incidents,
-  onStagePlan,
-}: ResourcePlanningViewProps) {
-  const activeIncidents = incidents.filter(
-    (inc) => inc.verificationStatus !== "rejected",
-  );
+export function ResourcePlanningView({ incidents, onStagePlan }: ResourcePlanningViewProps) {
+  const activeIncidents = incidents.filter((inc) => inc.verificationStatus !== "rejected");
 
   return (
     <section aria-label="Resource Planning" className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#2B3950] bg-[#151F33] p-4">
         <div>
-          <h1 className="text-base font-semibold text-[#F4F7FC]">
-            Advisory Resource Planning
-          </h1>
+          <h1 className="text-base font-semibold text-[#F4F7FC]">Advisory Resource Planning</h1>
           <p className="text-xs text-[#A7B4C8]">
-            Suggested teams, supplies, and clarification questions derived from reported evidence. Does not invent stock, distances, or travel times.
+            Suggested teams, supplies, and clarification questions derived from reported evidence. Does not invent
+            stock, distances, or travel times.
           </p>
         </div>
         <span className="inline-flex items-center gap-1.5 rounded-md border border-[#FB923C]/50 bg-[#1C2940] px-3 py-1.5 text-xs font-medium text-[#FB923C]">
@@ -38,16 +32,11 @@ export function ResourcePlanningView({
       ) : (
         <div className="flex flex-col gap-3">
           {activeIncidents.map((inc) => (
-            <div
-              key={inc.id}
-              className="rounded-xl border border-[#2B3950] bg-[#151F33] p-4"
-            >
+            <div key={inc.id} className="rounded-xl border border-[#2B3950] bg-[#151F33] p-4">
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#2B3950] pb-2.5">
                 <div className="flex flex-wrap items-center gap-2">
                   <Truck className="h-4 w-4 text-[#38BDF8]" />
-                  <span className="font-mono text-xs font-semibold text-[#F4F7FC]">
-                    {inc.id}
-                  </span>
+                  <span className="font-mono text-xs font-semibold text-[#F4F7FC]">{inc.id}</span>
                   <span className="text-xs text-[#A7B4C8]">
                     {inc.urgency} · {inc.location ?? "Location unknown"}
                   </span>
@@ -84,17 +73,14 @@ export function ResourcePlanningView({
                       </span>
                     </div>
                     <p className="mt-1 text-[#A7B4C8]">
-                      <strong className="text-[#F4F7FC]">Category:</strong>{" "}
-                      {item.category} — {item.rationale}
+                      <strong className="text-[#F4F7FC]">Category:</strong> {item.category} — {item.rationale}
                     </p>
                     <p className="mt-1 text-[11px] text-[#A7B4C8]">
                       <strong className="text-[#F4F7FC]">Supporting facts:</strong>{" "}
                       {item.supportingFacts.join("; ") || "See original text"}
                     </p>
                     {item.missingInfoImpact && (
-                      <p className="mt-1 text-[11px] text-[#FACC15]">
-                        Missing-info impact: {item.missingInfoImpact}
-                      </p>
+                      <p className="mt-1 text-[11px] text-[#FACC15]">Missing-info impact: {item.missingInfoImpact}</p>
                     )}
                   </div>
                 ))}
@@ -107,8 +93,8 @@ export function ResourcePlanningView({
                     <span>Recommended Operator Follow-Up Questions</span>
                   </div>
                   <ul className="mt-1.5 list-disc pl-5 text-[#A7B4C8]">
-                    {inc.suggestedPlan.followUpQuestions.map((q, i) => (
-                      <li key={i}>{q}</li>
+                    {inc.suggestedPlan.followUpQuestions.map((q) => (
+                      <li key={q}>{q}</li>
                     ))}
                   </ul>
                 </div>

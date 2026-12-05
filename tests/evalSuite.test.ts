@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { runTrustEvaluation } from "../src/server/eval/evaluate.js";
+import { runTrustEvaluation } from "../src/server/services/evalService.js";
 
 describe("Labelled 24-Case Trust & Quality Evaluation", () => {
   it("computes real Precision/Recall/F1, 0% unsupported claims, 100% unknown preservation, and 100% invariant compliance", async () => {

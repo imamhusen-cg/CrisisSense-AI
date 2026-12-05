@@ -10,9 +10,6 @@ SEPARATION OF CONCERNS:
 - Cite concrete reported evidence in "reason" and list every reason human review is required in "verificationReasons".
 - Note: Deterministic application rules (${PRIORITY_RULE_VERSION}) constrain the final urgency and tie-breaking policy.`;
 
-export function buildPrioritizerUserPrompt(
-  extractorJson: string,
-  injectionDetected: boolean,
-): string {
+export function buildPrioritizerUserPrompt(extractorJson: string, injectionDetected: boolean): string {
   return `Evaluate urgency and verification triggers for this extracted evidence (injectionDetected=${injectionDetected}):\n${extractorJson}`;
 }

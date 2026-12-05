@@ -1,9 +1,7 @@
-import { useEffect } from "react";
 import { ArrowRight, GitMerge, History, RotateCcw, X } from "lucide-react";
-import type {
-  AuditEventRecord,
-  IncidentRecord,
-} from "../../shared/schemas.ts";
+import { useEffect } from "react";
+import type { AuditEventRecord, IncidentRecord } from "../../shared/types.ts";
+import { sanitizeDisplayText } from "../utils/clientCache.ts";
 
 interface IncidentDetailPanelProps {
   incident: IncidentRecord | null;
@@ -12,12 +10,12 @@ interface IncidentDetailPanelProps {
   onUnmergeLink: (incidentId: string, linkId: string) => void;
 }
 
-export function IncidentDetailPanel({
-  incident,
-  auditEvents,
-  onClose,
-  onUnmergeLink,
-}: IncidentDetailPanelProps) {
+/**
+ * Slide-over detail drawer inspecting all 4 layers, source excerpts,
+ * uncertainty flags, reversible duplicate unmerge, 5-agent trace, and audit timeline.
+ * @param props - IncidentDetailPanelProps.
+ */
+export function IncidentDetailPanel({ incident, auditEvents, onClose, onUnmergeLink }: IncidentDetailPanelProps) {
   useEffect(() => {
     if (!incident) return;
     const onKey = (e: KeyboardEvent) => {
@@ -42,16 +40,12 @@ export function IncidentDetailPanel({
       <div className="flex h-full w-full max-w-3xl flex-col overflow-y-auto border-l border-[#2B3950] bg-[#0B1020] p-5">
         <div className="flex items-center justify-between border-b border-[#2B3950] pb-3">
           <div>
-            <h2
-              id="incident-detail-title"
-              className="text-base font-semibold text-[#F4F7FC]"
-            >
-              Incident Detail ·{" "}
-              <span className="font-mono text-[#38BDF8]">{incident.id}</span>
+            <h2 id="incident-detail-title" className="text-base font-semibold text-[#F4F7FC]">
+              Incident Detail · <span className="font-mono text-[#38BDF8]">{incident.id}</span>
             </h2>
             <p className="text-xs text-[#A7B4C8]">
-              Schema {incident.schemaVersion} · Mode: {incident.pipelineMode} · Urgency:{" "}
-              {incident.urgency} (Model proposed: {incident.modelProposedUrgency})
+              Schema {incident.schemaVersion} · Mode: {incident.pipelineMode} · Urgency: {incident.urgency} (Model:{" "}
+              {incident.modelProposedUrgency})
             </p>
           </div>
           <button
@@ -65,34 +59,27 @@ export function IncidentDetailPanel({
         </div>
 
         <div className="mt-4 flex flex-col gap-4 text-xs">
-          {/* Original Message */}
           <div className="rounded-xl border border-[#2B3950] bg-[#151F33] p-4">
             <h3 className="font-semibold text-[#F4F7FC]">Original Citizen Message</h3>
             <p className="mt-2 rounded border border-[#2B3950] bg-[#0B1020] p-3 text-sm text-[#F4F7FC]">
-              {incident.maskedMessage}
+              {sanitizeDisplayText(incident.maskedMessage)}
             </p>
-            <p className="mt-2 text-[#A7B4C8]">
-              {incident.confidenceLimitationNote}
-            </p>
+            <p className="mt-2 text-[#A7B4C8]">{incident.confidenceLimitationNote}</p>
           </div>
 
-          {/* Evidence Excerpts & Missing/Contradictions */}
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <div className="rounded-xl border border-[#2B3950] bg-[#151F33] p-4">
-              <h3 className="font-semibold text-[#2DD4BF]">
-                Verified Source Evidence Excerpts
-              </h3>
-              {incident.evidence.length === 0 ? (
-                <p className="mt-2 text-[#A7B4C8]">No direct excerpts extracted.</p>
-              ) : (
+              <h3 className="font-semibold text-[#2DD4BF]">Verified Source Evidence Excerpts</h3>
+              {incident.evidence.length === 0 && <p className="mt-2 text-[#A7B4C8]">No direct excerpts extracted.</p>}
+              {incident.evidence.length > 0 && (
                 <ul className="mt-2 flex flex-col gap-1.5">
-                  {incident.evidence.map((ev, i) => (
+                  {incident.evidence.map((ev) => (
                     <li
-                      key={i}
+                      key={`${ev.field}-${ev.excerpt}`}
                       className="rounded border border-[#2B3950] bg-[#0B1020] px-2.5 py-1.5"
                     >
-                      <span className="font-mono text-[#38BDF8]">{ev.field}</span> (
-                      {ev.provenance}): &ldquo;{ev.excerpt}&rdquo;
+                      <span className="font-mono text-[#38BDF8]">{ev.field}</span> ({ev.provenance}): &ldquo;
+                      {ev.excerpt}&rdquo;
                     </li>
                   ))}
                 </ul>
@@ -100,9 +87,7 @@ export function IncidentDetailPanel({
             </div>
 
             <div className="rounded-xl border border-[#2B3950] bg-[#151F33] p-4">
-              <h3 className="font-semibold text-[#FACC15]">
-                Uncertainty, Missing & Conflict Flags
-              </h3>
+              <h3 className="font-semibold text-[#FACC15]">Uncertainty, Missing & Conflict Flags</h3>
               <ul className="mt-2 flex flex-col gap-1.5 text-[#A7B4C8]">
                 <li>
                   <strong className="text-[#F4F7FC]">Missing info:</strong>{" "}
@@ -120,7 +105,6 @@ export function IncidentDetailPanel({
             </div>
           </div>
 
-          {/* Reversible Duplicate Lineage */}
           <div className="rounded-xl border border-[#2B3950] bg-[#151F33] p-4">
             <div className="flex items-center gap-2 font-semibold text-[#F4F7FC]">
               <GitMerge className="h-4 w-4 text-[#38BDF8]" />
@@ -136,7 +120,7 @@ export function IncidentDetailPanel({
                     <span className="font-mono text-[11px] text-[#38BDF8]">
                       {rep.sourceMessageId} ({rep.linkType})
                     </span>
-                    <p className="mt-0.5 text-[#F4F7FC]">{rep.maskedMessage}</p>
+                    <p className="mt-0.5 text-[#F4F7FC]">{sanitizeDisplayText(rep.maskedMessage)}</p>
                   </div>
                   {rep.linkType === "merged_duplicate" && (
                     <button
@@ -144,8 +128,7 @@ export function IncidentDetailPanel({
                       onClick={() => onUnmergeLink(incident.id, rep.id)}
                       className="inline-flex items-center gap-1 rounded border border-[#FB923C]/50 bg-[#FB923C]/10 px-2.5 py-1 text-xs font-medium text-[#FB923C]"
                     >
-                      <RotateCcw className="h-3 w-3" />
-                      Unmerge
+                      <RotateCcw className="h-3 w-3" /> Unmerge
                     </button>
                   )}
                 </li>
@@ -153,50 +136,27 @@ export function IncidentDetailPanel({
             </ul>
           </div>
 
-          {/* 5-Agent Pipeline Trace */}
           <div className="rounded-xl border border-[#2B3950] bg-[#151F33] p-4">
-            <h3 className="font-semibold text-[#F4F7FC]">
-              5-Agent Pipeline Trace
-            </h3>
+            <h3 className="font-semibold text-[#F4F7FC]">5-Agent Pipeline Trace</h3>
             <div className="mt-2 flex flex-wrap items-center gap-1.5">
               {incident.agentTrace.map((st, idx) => (
                 <div key={st.agentName} className="flex items-center gap-1.5">
                   <span className="rounded border border-[#2B3950] bg-[#0B1020] px-2 py-1 font-mono text-[11px]">
                     {st.agentName} ({st.promptVersion}) · {st.latencyMs}ms
                   </span>
-                  {idx < incident.agentTrace.length - 1 && (
-                    <ArrowRight className="h-3 w-3 text-[#A7B4C8]" />
-                  )}
-                </div>
-              ))}
-            </div>
-            <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
-              {incident.agentTrace.map((st) => (
-                <div
-                  key={st.agentName}
-                  className="rounded border border-[#2B3950] bg-[#0B1020] p-2.5"
-                >
-                  <div className="flex justify-between font-semibold text-[#F4F7FC]">
-                    <span>{st.agentName}</span>
-                    <span className="font-mono text-[11px] text-[#2DD4BF]">
-                      {st.status}
-                    </span>
-                  </div>
-                  <p className="mt-1 text-[#A7B4C8]">{st.summary}</p>
+                  {idx < incident.agentTrace.length - 1 && <ArrowRight className="h-3 w-3 text-[#A7B4C8]" />}
                 </div>
               ))}
             </div>
           </div>
 
-          {/* AI vs Human Audit Timeline */}
           <div className="rounded-xl border border-[#2B3950] bg-[#151F33] p-4">
             <div className="flex items-center gap-2 font-semibold text-[#F4F7FC]">
               <History className="h-4 w-4 text-[#2DD4BF]" />
               <span>AI vs Human Audit History</span>
             </div>
-            {relatedAudit.length === 0 ? (
-              <p className="mt-2 text-[#A7B4C8]">No audit entries recorded yet.</p>
-            ) : (
+            {relatedAudit.length === 0 && <p className="mt-2 text-[#A7B4C8]">No audit entries recorded yet.</p>}
+            {relatedAudit.length > 0 && (
               <ul className="mt-2 flex flex-col gap-1.5">
                 {relatedAudit.map((ev) => (
                   <li
@@ -204,10 +164,8 @@ export function IncidentDetailPanel({
                     className="flex justify-between gap-2 rounded border border-[#2B3950] bg-[#0B1020] px-3 py-2"
                   >
                     <div>
-                      <span className="font-medium text-[#F4F7FC]">
-                        {ev.actorLabel}
-                      </span>{" "}
-                      — <span className="text-[#A7B4C8]">{ev.summary}</span>
+                      <span className="font-medium text-[#F4F7FC]">{ev.actorLabel}</span> —{" "}
+                      <span className="text-[#A7B4C8]">{ev.summary}</span>
                     </div>
                     <span className="tabular-nums font-mono text-[10px] text-[#A7B4C8]">
                       {new Date(ev.createdAt).toLocaleTimeString()}

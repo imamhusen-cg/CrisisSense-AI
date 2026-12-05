@@ -2,50 +2,29 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import dotenv from "dotenv";
 import express from "express";
-import { CrisisSenseStore } from "./db/store.js";
-import { createTriageRouter } from "./routes/triage.js";
+import { IncidentRepository } from "./repositories/incidentRepository.js";
+import { createHealthRoutes } from "./routes/healthRoutes.js";
+import { createOpsRoutes } from "./routes/opsRoutes.js";
+import { createTriageRoutes } from "./routes/triageRoutes.js";
+import { createDualRateLimiterMiddleware } from "./utils/rateLimiter.js";
 
 dotenv.config();
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-function createRateLimiter(windowMs: number, maxRequests: number) {
-  const hits = new Map<string, { count: number; resetAt: number }>();
-
-  return (
-    req: express.Request,
-    res: express.Response,
-    next: express.NextFunction,
-  ) => {
-    const ip = req.ip || "local";
-    const now = Date.now();
-    const entry = hits.get(ip);
-
-    if (!entry || now > entry.resetAt) {
-      hits.set(ip, { count: 1, resetAt: now + windowMs });
-      next();
-      return;
-    }
-
-    entry.count += 1;
-    if (entry.count > maxRequests) {
-      res.status(429).json({
-        error: "Rate limit exceeded. Please wait before submitting more requests.",
-      });
-      return;
-    }
-    next();
-  };
-}
-
-export function createApp(store?: CrisisSenseStore) {
+/**
+ * Builds the configured CrisisSense Express application with security headers,
+ * dual rate-limiting, layered API routers, and static production client serving.
+ * @param repository - Optional shared IncidentRepository instance for testing.
+ * @returns Configured Express application instance.
+ */
+export function createApp(repository?: IncidentRepository) {
   const app = express();
-  const sharedStore = store ?? new CrisisSenseStore();
+  const repo = repository ?? new IncidentRepository();
 
   app.disable("x-powered-by");
 
-  // Security headers against XSS, clickjacking, and MIME sniffing
   app.use((_req, res, next) => {
     res.setHeader("X-Content-Type-Options", "nosniff");
     res.setHeader("X-Frame-Options", "DENY");
@@ -59,32 +38,33 @@ export function createApp(store?: CrisisSenseStore) {
 
   app.use(express.json({ limit: "256kb" }));
 
-  const windowMs = Number.parseInt(
-    process.env.RATE_LIMIT_WINDOW_MS ?? "60000",
-    10,
-  );
-  const maxRequests = Number.parseInt(
-    process.env.RATE_LIMIT_MAX_REQUESTS ?? "120",
-    10,
-  );
-  app.use("/api", createRateLimiter(windowMs, maxRequests));
-  app.use("/api", createTriageRouter(sharedStore));
-
-  // Sanitized error handler (never leaks stack traces or env vars)
+  const windowMs = Number.parseInt(process.env.RATE_LIMIT_WINDOW_MS ?? "60000", 10);
+  const maxRequests = Number.parseInt(process.env.RATE_LIMIT_MAX_REQUESTS ?? "120", 10);
   app.use(
-    (
-      _err: unknown,
-      _req: express.Request,
-      res: express.Response,
-      _next: express.NextFunction,
-    ) => {
-      res.status(500).json({
-        error: "An unexpected server error occurred. Details were logged safely.",
-      });
-    },
+    "/api",
+    createDualRateLimiterMiddleware({
+      windowMs,
+      maxRequests,
+      burstCapacity: Math.max(25, Math.min(60, maxRequests)),
+      burstRefillPerSec: 8,
+    }),
   );
 
-  // Serve built Vite client in production
+  app.use("/api", createHealthRoutes(repo));
+  app.use("/api", createTriageRoutes(repo));
+  app.use("/api", createOpsRoutes(repo));
+
+  app.use((err: unknown, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
+    const candidateStatus =
+      typeof (err as { status?: number })?.status === "number" ? (err as { status: number }).status : 500;
+    const status = candidateStatus >= 400 && candidateStatus < 500 ? candidateStatus : 500;
+    const message =
+      status === 400
+        ? "Malformed JSON or invalid request body."
+        : "An unexpected server error occurred. Details were logged safely.";
+    res.status(status).json({ error: message });
+  });
+
   const distPath = path.resolve(__dirname, "../../dist");
   app.use(express.static(distPath));
   app.get(/^\/(?!api\/).*/, (_req, res, next) => {
@@ -96,9 +76,7 @@ export function createApp(store?: CrisisSenseStore) {
   return app;
 }
 
-const isMainModule =
-  process.argv[1] &&
-  path.resolve(process.argv[1]) === path.resolve(__filename);
+const isMainModule = process.argv[1] && path.resolve(process.argv[1]) === path.resolve(__filename);
 
 if (isMainModule) {
   const port = Number.parseInt(process.env.PORT ?? "8787", 10);

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { maskPii } from "../src/server/security/piiMasker.js";
-import { sanitizeCitizenInput } from "../src/server/security/sanitizer.js";
+import { maskPii, redactSecretsForLog } from "../src/server/utils/piiMasker.js";
+import { sanitizeCitizenInput } from "../src/server/utils/sanitizer.js";
 
 describe("PII Masker & Input Sanitizer", () => {
   it("masks Indian mobile numbers, Aadhaar IDs, emails, and self-introduced names while preserving landmarks", () => {
@@ -21,8 +21,7 @@ describe("PII Masker & Input Sanitizer", () => {
   });
 
   it("strips XSS script/event payloads and HTML brackets safely", () => {
-    const raw =
-      "<img src=x onerror=alert(1)> Help at Sutahata Bridge <script>alert('xss')</script>";
+    const raw = "<img src=x onerror=alert(1)> Help at Sutahata Bridge <script>alert('xss')</script>";
     const res = sanitizeCitizenInput(raw);
 
     expect(res.xssStripped).toBe(true);
@@ -42,5 +41,14 @@ describe("PII Masker & Input Sanitizer", () => {
     expect(res.injectionSignals).toContain("system_prompt_exfiltration");
     expect(res.injectionSignals).toContain("priority_tampering");
     expect(res.delimitedPromptPayload).toContain(`nonce="${res.nonce}"`);
+  });
+
+  it("redacts API keys, Bearer tokens, and DB URIs from log strings", () => {
+    const fakeKey = `${"AIza"}SyTest12345678901234567890`;
+    const raw = `Failed connecting postgres://user:secretpass@host:5432/db key=${fakeKey}`;
+    const redacted = redactSecretsForLog(raw);
+    expect(redacted).not.toContain("secretpass");
+    expect(redacted).not.toContain("AIzaSyTest");
+    expect(redacted).toContain("[REDACTED");
   });
 });

@@ -33,12 +33,11 @@ export function SimulateNightView({
         <div>
           <div className="flex items-center gap-2">
             <Moon className="h-4 w-4 text-[#2DD4BF]" />
-            <h1 className="text-base font-semibold text-[#F4F7FC]">
-              Simulate Night — Reproducible Synthetic Replay
-            </h1>
+            <h1 className="text-base font-semibold text-[#F4F7FC]">Simulate Night — Reproducible Synthetic Replay</h1>
           </div>
           <p className="mt-0.5 text-xs text-[#A7B4C8]">
-            Fixed deterministic scenario (cyclone-haldia-night-v2). Synthetic messages only — no external alerts or dispatches occur.
+            Fixed deterministic scenario (cyclone-haldia-night-v2). Synthetic messages only — no external alerts or
+            dispatches occur.
           </p>
         </div>
 
@@ -93,37 +92,25 @@ export function SimulateNightView({
         </div>
         <div className="rounded-xl border border-[#2B3950] bg-[#151F33] p-3.5">
           <p className="text-xs text-[#A7B4C8]">Queue Clusters</p>
-          <p className="tabular-nums mt-1 text-xl font-semibold text-[#F4F7FC]">
-            {incidents.length}
-          </p>
+          <p className="tabular-nums mt-1 text-xl font-semibold text-[#F4F7FC]">{incidents.length}</p>
         </div>
         <div className="rounded-xl border border-[#2B3950] bg-[#151F33] p-3.5">
           <p className="text-xs text-[#A7B4C8]">Critical / High</p>
           <p className="tabular-nums mt-1 text-xl font-semibold text-[#F87171]">
-            {
-              incidents.filter(
-                (i) => i.urgency === "Critical" || i.urgency === "High",
-              ).length
-            }
+            {incidents.filter((i) => i.urgency === "Critical" || i.urgency === "High").length}
           </p>
         </div>
         <div className="rounded-xl border border-[#2B3950] bg-[#151F33] p-3.5">
           <p className="text-xs text-[#A7B4C8]">Flagged for Verification</p>
           <p className="tabular-nums mt-1 text-xl font-semibold text-[#C084FC]">
-            {
-              incidents.filter(
-                (i) => i.verificationStatus === "needs_human_verification",
-              ).length
-            }
+            {incidents.filter((i) => i.verificationStatus === "needs_human_verification").length}
           </p>
         </div>
       </div>
 
       {/* Wave Timeline */}
       <div className="rounded-xl border border-[#2B3950] bg-[#151F33] p-4">
-        <h2 className="mb-3 text-sm font-semibold text-[#F4F7FC]">
-          Synthetic Disaster Night Timeline
-        </h2>
+        <h2 className="mb-3 text-sm font-semibold text-[#F4F7FC]">Synthetic Disaster Night Timeline</h2>
         <ol className="flex flex-col gap-2">
           {waves.map((wave, idx) => {
             const done = idx < currentIndex;
@@ -157,9 +144,7 @@ export function SimulateNightView({
                 </div>
                 <p className="mt-1 text-[#A7B4C8]">{wave.rawMessage}</p>
                 {wave.expectedActionHint && (
-                  <p className="mt-1 text-[11px] text-[#2DD4BF]">
-                    Demo focus: {wave.expectedActionHint}
-                  </p>
+                  <p className="mt-1 text-[11px] text-[#2DD4BF]">Demo focus: {wave.expectedActionHint}</p>
                 )}
               </li>
             );

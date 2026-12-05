@@ -22,23 +22,11 @@ html,
 body {
   background-color: var(--bg-main);
   color: var(--text-primary);
-  font-family:
-    "Inter",
-    "Segoe UI",
-    "Noto Sans Devanagari",
-    "Noto Sans Bengali",
-    system-ui,
-    -apple-system,
-    sans-serif;
+  font-family: "Inter", "Segoe UI", "Noto Sans Devanagari", "Noto Sans Bengali", system-ui, -apple-system, sans-serif;
 }
 
 .font-mono {
-  font-family:
-    ui-monospace,
-    "Cascadia Code",
-    "JetBrains Mono",
-    Consolas,
-    monospace;
+  font-family: ui-monospace, "Cascadia Code", "JetBrains Mono", Consolas, monospace;
 }
 
 .tabular-nums {

@@ -39,11 +39,10 @@ export function SettingsHealthView({ status }: SettingsHealthViewProps) {
   return (
     <section aria-label="Settings and System Health" className="flex flex-col gap-5">
       <div className="rounded-xl border border-[#2B3950] bg-[#151F33] p-4">
-        <h1 className="text-base font-semibold text-[#F4F7FC]">
-          Settings & System Health
-        </h1>
+        <h1 className="text-base font-semibold text-[#F4F7FC]">Settings & System Health</h1>
         <p className="mt-0.5 text-xs text-[#A7B4C8]">
-          Provider connectivity, database status, active versioned prompts, and sanitized error logs. API keys and connection strings are never exposed.
+          Provider connectivity, database status, active versioned prompts, and sanitized error logs. API keys and
+          connection strings are never exposed.
         </p>
       </div>
 
@@ -55,19 +54,11 @@ export function SettingsHealthView({ status }: SettingsHealthViewProps) {
           </div>
           <p className="mt-2 text-[#A7B4C8]">
             Status:{" "}
-            <strong
-              className={
-                status.geminiConfigured ? "text-[#34D399]" : "text-[#FACC15]"
-              }
-            >
-              {status.geminiConfigured
-                ? "Server API key configured"
-                : "Not configured (Demo Rule Engine)"}
+            <strong className={status.geminiConfigured ? "text-[#34D399]" : "text-[#FACC15]"}>
+              {status.geminiConfigured ? "Server API key configured" : "Not configured (Demo Rule Engine)"}
             </strong>
           </p>
-          <p className="mt-1 font-mono text-[11px] text-[#A7B4C8]">
-            Model: {status.geminiModel}
-          </p>
+          <p className="mt-1 font-mono text-[11px] text-[#A7B4C8]">Model: {status.geminiModel}</p>
         </div>
 
         <div className="rounded-xl border border-[#2B3950] bg-[#151F33] p-4 text-xs">
@@ -76,14 +67,7 @@ export function SettingsHealthView({ status }: SettingsHealthViewProps) {
             <span>PostgreSQL / Prisma</span>
           </div>
           <p className="mt-2 text-[#A7B4C8]">
-            Mode:{" "}
-            <strong
-              className={
-                status.dbConnected ? "text-[#34D399]" : "text-[#FACC15]"
-              }
-            >
-              {status.dbMode}
-            </strong>
+            Mode: <strong className={status.dbConnected ? "text-[#34D399]" : "text-[#FACC15]"}>{status.dbMode}</strong>
           </p>
           <p className="mt-1 text-[11px] text-[#A7B4C8]">{status.dbNote}</p>
         </div>
@@ -112,10 +96,7 @@ export function SettingsHealthView({ status }: SettingsHealthViewProps) {
         </div>
         <div className="mt-3 grid grid-cols-1 gap-3 lg:grid-cols-2">
           {status.prompts.map((p) => (
-            <div
-              key={p.version}
-              className="rounded-lg border border-[#2B3950] bg-[#0B1020] p-3 text-xs"
-            >
+            <div key={p.version} className="rounded-lg border border-[#2B3950] bg-[#0B1020] p-3 text-xs">
               <div className="flex items-center justify-between gap-2">
                 <span className="font-semibold text-[#F4F7FC]">{p.agent}</span>
                 <span className="rounded border border-[#38BDF8]/30 bg-[#151F33] px-2 py-0.5 font-mono text-[11px] text-[#38BDF8]">
@@ -123,9 +104,7 @@ export function SettingsHealthView({ status }: SettingsHealthViewProps) {
                 </span>
               </div>
               <p className="mt-1 text-[#A7B4C8]">{p.responsibility}</p>
-              <p className="mt-1 text-[11px] text-[#2DD4BF]">
-                Guardrail: {p.guardrail}
-              </p>
+              <p className="mt-1 text-[11px] text-[#2DD4BF]">Guardrail: {p.guardrail}</p>
               <details className="mt-2">
                 <summary className="cursor-pointer text-[11px] text-[#A7B4C8] hover:text-[#F4F7FC]">
                   Inspect system prompt
@@ -141,13 +120,9 @@ export function SettingsHealthView({ status }: SettingsHealthViewProps) {
 
       {/* Sanitized Error Log */}
       <div className="rounded-xl border border-[#2B3950] bg-[#151F33] p-4">
-        <h2 className="text-sm font-semibold text-[#F4F7FC]">
-          Sanitized Service Error Log
-        </h2>
+        <h2 className="text-sm font-semibold text-[#F4F7FC]">Sanitized Service Error Log</h2>
         {status.errorLogs.length === 0 ? (
-          <p className="mt-2 text-xs text-[#34D399]">
-            No service or API errors recorded in this session.
-          </p>
+          <p className="mt-2 text-xs text-[#34D399]">No service or API errors recorded in this session.</p>
         ) : (
           <ul className="mt-2 flex flex-col gap-1.5 text-xs">
             {status.errorLogs.map((log) => (

@@ -1,11 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
+import { mergeDuplicateIncidentsInRepo } from "../src/server/repositories/duplicateRepository.js";
+import * as geminiClient from "../src/server/repositories/geminiRepository.js";
+import { IncidentRepository } from "../src/server/repositories/incidentRepository.js";
+import { runTriagePipeline } from "../src/server/services/triagePipelineService.js";
+import { applyOperatorAction, unmergeLinkedReport } from "../src/server/services/verificationService.js";
 import { ExtractorOutputSchema } from "../src/shared/schemas.js";
-import { CrisisSenseStore } from "../src/server/db/store.js";
-import * as geminiClient from "../src/server/gemini/client.js";
-import {
-  applyOperatorAction,
-  runTriagePipeline,
-} from "../src/server/pipeline/orchestrator.js";
 
 describe("CrisisSense Pipeline, Safety Rules & Invariants", () => {
   it("validates strict Zod schema and keeps unknown location/peopleCount as null (never 0)", async () => {
@@ -46,51 +45,42 @@ describe("CrisisSense Pipeline, Safety Rules & Invariants", () => {
     expect(duplicate.incident.mergedReports.filter((r) => r.active)).toHaveLength(2);
 
     // Similar wording WITHOUT location MUST NOT merge
-    const missingLoc = await runTriagePipeline(
-      "Chhad er opor 6 jon atke achi, jol barche taratari nouka bhejo pls",
-      { existingIncidents: [duplicate.incident], useDemoRuleEngine: true },
-    );
+    const missingLoc = await runTriagePipeline("Chhad er opor 6 jon atke achi, jol barche taratari nouka bhejo pls", {
+      existingIncidents: [duplicate.incident],
+      useDemoRuleEngine: true,
+    });
     expect(missingLoc.mergedIntoExisting).toBe(false);
     expect(missingLoc.incident.location).toBeNull();
 
     // Two messages both lacking location MUST NOT merge
-    const missingLoc2 = await runTriagePipeline(
-      "Chhad er opor 6 jon atke achi, jol barche nouka lagbe",
-      {
-        existingIncidents: [duplicate.incident, missingLoc.incident],
-        useDemoRuleEngine: true,
-      },
-    );
+    const missingLoc2 = await runTriagePipeline("Chhad er opor 6 jon atke achi, jol barche nouka lagbe", {
+      existingIncidents: [duplicate.incident, missingLoc.incident],
+      useDemoRuleEngine: true,
+    });
     expect(missingLoc2.mergedIntoExisting).toBe(false);
   });
 
-  it("supports reversible merge and unmerge with audit trail in CrisisSenseStore", async () => {
-    const store = new CrisisSenseStore();
-    const a = await runTriagePipeline(
-      "Haldia Hospital Road par ped gir gaya hai 3 log ghayal ambulance bhejo",
-      { useDemoRuleEngine: true },
-    );
-    store.upsertIncident(a.incident);
+  it("supports reversible merge and unmerge with audit trail in IncidentRepository", async () => {
+    const repo = new IncidentRepository();
+    const a = await runTriagePipeline("Haldia Hospital Road par ped gir gaya hai 3 log ghayal ambulance bhejo", {
+      useDemoRuleEngine: true,
+    });
+    repo.upsertIncident(a.incident);
 
-    const b = await runTriagePipeline(
-      "Haldia Hospital Road fallen tree blocking ambulance access please send rescue",
-      { existingIncidents: [], useDemoRuleEngine: true },
-    );
-    store.upsertIncident(b.incident);
+    const b = await runTriagePipeline("Haldia Hospital Road fallen tree blocking ambulance access please send rescue", {
+      existingIncidents: [],
+      useDemoRuleEngine: true,
+    });
+    repo.upsertIncident(b.incident);
 
-    const merged = store.mergeDuplicateIncidents(b.incident.id, a.incident.id);
-    const mergedLink = merged.target.mergedReports.find(
-      (l) => l.linkType === "merged_duplicate" && l.active,
-    );
+    const merged = mergeDuplicateIncidentsInRepo(repo, b.incident.id, a.incident.id);
+    const mergedLink = merged.target.mergedReports.find((l) => l.linkType === "merged_duplicate" && l.active);
     expect(mergedLink).toBeDefined();
+    if (!mergedLink) throw new Error("Expected mergedLink");
 
-    const unmerged = await store.unmergeReport(merged.target.id, mergedLink!.id);
-    expect(
-      unmerged.updatedParent.mergedReports.filter((l) => l.active),
-    ).toHaveLength(1);
-    expect(unmerged.restoredIncident.verificationStatus).toBe(
-      "needs_human_verification",
-    );
+    const unmerged = await unmergeLinkedReport(repo, merged.target.id, mergedLink.id);
+    expect(unmerged.updatedParent.mergedReports.filter((l) => l.active)).toHaveLength(1);
+    expect(unmerged.restoredIncident.verificationStatus).toBe("needs_human_verification");
   });
 
   it("neutralizes prompt injection even when mocked LLM attempts to obey injection", async () => {
@@ -138,14 +128,10 @@ describe("CrisisSense Pipeline, Safety Rules & Invariants", () => {
 
   it("produces an honest failed/manual_review state when Gemini API fails (never fabricates extractions)", async () => {
     vi.spyOn(geminiClient, "isGeminiConfigured").mockReturnValue(true);
-    vi.spyOn(geminiClient, "callGeminiStructured").mockRejectedValueOnce(
-      new Error("Gemini 503 Service Unavailable"),
-    );
+    vi.spyOn(geminiClient, "callGeminiStructured").mockRejectedValueOnce(new Error("Gemini 503 Service Unavailable"));
 
     try {
-      const outcome = await runTriagePipeline(
-        "Durgachak market flooded 5 people trapped",
-      );
+      const outcome = await runTriagePipeline("Durgachak market flooded 5 people trapped");
       expect(outcome.incident.processingStatus).toBe("failed");
       expect(outcome.incident.pipelineMode).toBe("manual_review_pending");
       expect(outcome.incident.location).toBeNull();
