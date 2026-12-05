@@ -1,6 +1,7 @@
 # CrisisSense — AI Emergency Triage Command Center
 
-**Tagline:** Explainable, human-verifiable multilingual emergency triage for disaster control rooms working under pressure.
+**Tagline:** Explainable, human-verifiable multilingual emergency triage for disaster control rooms working under pressure.  
+**Live Deployment:** https://crisis-pulse-lac.vercel.app/
 
 > **Prototype Disclaimer:** CrisisSense is an experimental **decision-support prototype**, not a live or official emergency service. Every AI output requires human operator verification, and the system **never automatically dispatches** teams or makes emergency calls.
 
@@ -48,9 +49,9 @@ flowchart LR
 
 ## 5. Technology Stack
 - **Frontend:** React 19, TypeScript (strict), Tailwind CSS v4, Recharts, Leaflet (OpenStreetMap), React Hook Form, Zod, Lucide Icons, Vite 7.
-- **Backend:** Node.js 24, Express 5, TypeScript, `@google/genai` (`gemini-3.1-flash-lite` server-only).
-- **Database:** PostgreSQL / Supabase via Prisma ORM (`prisma/schema.prisma`) with labeled in-memory `DemoFixtureStore` fallback when `DATABASE_URL` is absent.
-- **Testing & Quality:** Vitest, Playwright E2E, ESLint, TypeScript `tsc`.
+- **Backend:** Node.js 24, Express 5, TypeScript, `@google/genai` (`gemini-3.1-flash-lite` server-only), DOMPurify.
+- **Database:** PostgreSQL / Supabase via Prisma ORM (`prisma/schema.prisma` + `prisma/rls.sql`) with labeled in-memory `IncidentRepository` fallback when `DATABASE_URL` is absent.
+- **Testing & Quality:** Vitest (`node` + `jsdom`), Node native `node:test`, Playwright E2E, Biome, ESLint, TypeScript `tsc`.
 
 ---
 
@@ -58,27 +59,24 @@ flowchart LR
 
 ```text
 ├── api/index.ts                       # Vercel serverless Express entrypoint
+├── SECURITY.md / EFFICIENCY.md / TESTING.md / ACCESSIBILITY.md / PROBLEM_ALIGNMENT.md / metadata.json
 ├── prisma/
 │   ├── schema.prisma                  # 13-entity PostgreSQL relational schema
+│   ├── rls.sql                        # Supabase Row-Level Security (RLS) policies
 │   ├── migrations/202612050001_init/  # Initial SQL migration
 │   └── seed.ts                        # Synthetic non-PII seed script
 ├── src/
-│   ├── shared/
-│   │   ├── schemas.ts                 # Zod schemas v2.0.0 & shared contracts
-│   │   └── i18n.ts                    # EN / HI / BN UI dictionary
+│   ├── shared/                        # schemas.ts, types.ts, evalTypes.ts, i18n/ (EN/HI/BN)
 │   ├── server/
-│   │   ├── db/store.ts                # Prisma/PostgreSQL + labeled Demo Store
-│   │   ├── security/                  # piiMasker.ts, sanitizer.ts
+│   │   ├── routes/                    # healthRoutes.ts, triageRoutes.ts, opsRoutes.ts (max 25 lines)
+│   │   ├── controllers/               # triageController, batchTriageController, verificationController, opsController
+│   │   ├── services/                  # triagePipelineService, pipelineStages, prioritizerService, deduperService, plannerService, auditorService, verificationService, evalService
+│   │   ├── repositories/              # incidentRepository, duplicateRepository, geminiRepository, gazetteerRepository, postgresPersistence, evalDatasetRepository
+│   │   ├── utils/                     # lruCache, rateLimiter, severityMath, piiMasker, sanitizer, csvParser, textNormalization, validationSchemas
 │   │   ├── prompts/                   # Versioned extractor/prioritizer/deduper/planner/auditor
-│   │   ├── triage/prioritizerService.ts
-│   │   ├── pipeline/                  # orchestrator.ts, gazetteer.ts
-│   │   ├── fallback/multilingualEngine.ts
-│   │   ├── gemini/client.ts           # Server-only Gemini JSON Schema client
-│   │   ├── eval/                      # labelledDataset.ts, evaluate.ts
-│   │   ├── routes/triage.ts           # Validated REST API + rate/size/idempotency guards
-│   │   └── index.ts                   # Express app + CSP/security headers
-│   └── client/                        # Mission Control React components & Leaflet map
-└── tests/                             # Vitest unit/service/API tests + Playwright E2E
+│   │   └── index.ts                   # Express app + CSP/security headers + dual rate limiter
+│   └── client/                        # Lazy-loaded Mission Control React views, hooks, SWR clientCache, Leaflet dark map
+└── tests/                             # 64 Vitest (incl. jsdom), 49 Node native backend contract tests, 3 Playwright E2E specs
 ```
 
 ---
@@ -102,7 +100,7 @@ erDiagram
 ---
 
 ## 8. Gemini Integration & Structured Output
-- Invoked strictly server-side in [`src/server/gemini/client.ts`](src/server/gemini/client.ts) using `GEMINI_API_KEY` and `GEMINI_MODEL` (default `gemini-3.1-flash-lite`).
+- Invoked strictly server-side in [`src/server/repositories/geminiRepository.ts`](src/server/repositories/geminiRepository.ts) using `GEMINI_API_KEY` and `GEMINI_MODEL` (default `gemini-3.1-flash-lite`).
 - Uses `responseMimeType: "application/json"` + `responseJsonSchema`, independently validated by Zod (`ExtractorOutputSchema`, `DeduperOutputSchema`, `PlannerOutputSchema`, `AuditorOutputSchema`).
 - When Gemini is configured and fails, times out, or returns invalid JSON, CrisisSense **never fabricates a successful extraction**: it preserves the message, marks `processingStatus: "failed"`, logs a sanitized error, and offers **Retry AI** or **Manual Operator Review**.
 
@@ -162,8 +160,10 @@ npm run db:seed                 # Seed demo operator & prompt config versions
 npm run dev                     # Start API (:8787) + Vite UI (:5173)
 npm run typecheck               # Strict TypeScript check (client + server)
 npm run lint                    # ESLint check
-npm test                        # Vitest unit, security, API, and 24-case eval tests
+npm test                        # Vitest unit, security, API, jsdom UI, and domain tests (64 cases)
+npm run test:backend            # Node native node:test backend contract & failover tests (49 cases)
 npm run build                   # Production client + server build
+npx playwright test             # Live Chromium E2E suite (3 specs)
 ```
 
 ## 15. Deployment Checklist

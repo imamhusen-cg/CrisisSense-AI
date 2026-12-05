@@ -46,9 +46,10 @@ export function VerifiedMapView({ incidents, onReviewInVerification, onEditIncid
   useEffect(() => {
     if (!mapRef.current || instanceRef.current) return;
     const map = L.map(mapRef.current, { center: [22.055, 88.08], zoom: 11, zoomControl: true });
-    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      attribution: "&copy; OpenStreetMap contributors",
-      maxZoom: 18,
+    L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", {
+      attribution: "&copy; OpenStreetMap contributors &copy; CARTO",
+      subdomains: "abcd",
+      maxZoom: 19,
     }).addTo(map);
     const group = L.layerGroup().addTo(map);
     instanceRef.current = map;
